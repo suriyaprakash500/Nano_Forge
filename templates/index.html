@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NanoForge</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+
+<body>
+    <div class="layout-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="ph-bold ph-lightning brand-icon"></i>
+                <span>Nano<span class="highlight">Forge</span></span>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active">
+                    <i class="ph-bold ph-plus-circle"></i>
+                    <span>New Tool</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="ph-bold ph-clock-counter-clockwise"></i>
+                    <span>History</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="ph-bold ph-star"></i>
+                    <span>Favorites</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="ph-bold ph-gear"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
+
+            <div class="user-profile">
+                <div class="avatar">
+                    <i class="ph-bold ph-user"></i>
+                </div>
+                <div class="user-info">
+                    <span class="name">User</span>
+                    <span class="status">Pro Plan</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="content-area">
+            <header>
+                <h1>Create <span class="highlight">Magic</span></h1>
+                <p class="subtitle">Describe your problem. Get a disposable tool.</p>
+            </header>
+
+            <div class="glass-card">
+                <div class="input-wrapper">
+                    <textarea id="promptInput"
+                        placeholder="Describe the tool you need...&#10;e.g., 'A split-the-bill calculator for 7 people with tax and tip'"></textarea>
+                </div>
+
+                <button id="generateBtn" class="generate-btn" onclick="generateTool()">
+                    <span class="btn-text">Generate Tool</span>
+                    <i class="ph-bold ph-magic-wand btn-icon"></i>
+                    <span class="loader" style="display: none;"></span>
+                </button>
+
+                <div id="resultSection" class="result-section hidden">
+                    <div class="success-header">
+                        <div class="success-title">
+                            <i class="ph-fill ph-check-circle"></i>
+                            <span>Tool Ready</span>
+                        </div>
+                        <div class="action-buttons">
+                            <button onclick="previewTool()" class="secondary-btn">
+                                <i class="ph-bold ph-eye"></i> Preview
+                            </button>
+                            <button onclick="downloadTool()" class="secondary-btn">
+                                <i class="ph-bold ph-download-simple"></i> Download
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="code-preview">
+                        <textarea id="codeOutput" readonly spellcheck="false"></textarea>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        async function generateTool() {
+            const prompt = document.getElementById('promptInput').value;
+            const btn = document.getElementById('generateBtn');
+            const btnText = btn.querySelector('.btn-text');
+            const btnIcon = btn.querySelector('.btn-icon');
+            const loader = btn.querySelector('.loader');
+            const resultSection = document.getElementById('resultSection');
+
+            if (!prompt) return;
+
+            // Loading state
+            btn.disabled = true;
+            btnText.textContent = "Generating Magic...";
+            btnIcon.style.display = 'none';
+            loader.style.display = 'block';
+            resultSection.classList.add('hidden');
+
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt })
+                });
+
+                const data = await response.json();
+
+                if (data.html) {
+                    document.getElementById('codeOutput').value = data.html;
+                    resultSection.classList.remove('hidden');
+                    // Scroll to result
+                    resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                } else {
+                    alert('Error: ' + (data.error || 'Unknown error'));
+                }
+            } catch (e) {
+                alert('Network error');
+            } finally {
+                btn.disabled = false;
+                btnText.textContent = "Generate Tool";
+                btnIcon.style.display = 'inline-block';
+                loader.style.display = 'none';
+            }
+        }
+
+        function downloadTool() {
+            const html = document.getElementById('codeOutput').value;
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'micro-tool.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function previewTool() {
+            const html = document.getElementById('codeOutput').value;
+            const win = window.open();
+            win.document.write(html);
+            win.document.close();
+        }
+    </script>
+</body>
+
+</html>
